@@ -70,7 +70,9 @@ class AjusteController extends \App\Http\Controllers\Tenant\AjusteController
 
         $fila = 2;
         foreach ($productos as $pr) {
-            $sheet->fromArray([$pr->PRO_Id, $pr->PRO_CodigoInterno, $pr->PRO_CodigoFabricacion, $pr->PRO_Nombre, (float) $pr->stock, null], null, "A$fila");
+            // strictNullComparison=true: sin esto PhpSpreadsheet trata el 0 como
+            // "vacio" y deja en blanco el stock de los productos que estan en 0.
+            $sheet->fromArray([$pr->PRO_Id, $pr->PRO_CodigoInterno, $pr->PRO_CodigoFabricacion, $pr->PRO_Nombre, (float) $pr->stock, null], null, "A$fila", true);
             $fila++;
         }
         foreach (['A' => 8, 'B' => 18, 'C' => 20, 'D' => 46, 'E' => 16, 'F' => 16] as $col => $ancho) {
