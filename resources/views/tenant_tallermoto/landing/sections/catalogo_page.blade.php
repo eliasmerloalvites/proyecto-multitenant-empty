@@ -32,7 +32,7 @@
                         <div class="absolute inset-y-0 left-3.5 flex items-center pointer-events-none text-gray-400">
                             <i data-lucide="search" class="w-4 h-4"></i>
                         </div>
-                        <input type="text" placeholder="Buscar repuesto..."
+                        <input id="catalog-search" type="search" placeholder="Buscar repuesto..." autocomplete="off"
                             class="w-full border rounded-xl pl-10 pr-4 py-2.5 text-xs focus:outline-none transition-all
                     {{ $colorview == 'dark' ? 'bg-slate-900/60 border-white/5 focus:border-brand-500/40 text-gray-300 placeholder-gray-600' : 'bg-white border-slate-200 focus:border-red-500/40 text-slate-800 placeholder-slate-400 shadow-sm' }}">
                     </div>
@@ -200,16 +200,23 @@
                         </div>
 
                         <div
-                            class="pt-4 border-t flex flex-col sm:flex-row gap-3 {{ $colorview == 'dark' ? 'border-white/5' : 'border-slate-100' }}">
-                            <a id="modal-whatsapp-btn" href="#" target="_blank"
-                                class="flex-1 bg-emerald-600 hover:bg-emerald-500 text-white py-3.5 rounded-xl text-xs font-black uppercase tracking-wider text-center transition-all shadow-[0_0_20px_rgba(16,185,129,0.2)] flex items-center justify-center gap-2">
-                                <i data-lucide="message-circle" class="w-4 h-4"></i> Consultar Instalación
-                            </a>
-                            <button id="modal-reserve-btn"
-                                class="border px-6 py-3.5 rounded-xl text-xs font-bold uppercase tracking-wider transition-all
-                                {{ $colorview == 'dark' ? 'bg-slate-900 hover:bg-white/5 border-white/10 text-gray-300' : 'bg-slate-100 hover:bg-slate-200 border-slate-300/60 text-slate-700' }}">
-                                Reservar Cita
+                            class="pt-4 border-t flex flex-wrap gap-3 {{ $colorview == 'dark' ? 'border-white/5' : 'border-slate-100' }}">
+                            <button id="modal-cart-btn" type="button"
+                                class="basis-full text-white py-3.5 rounded-xl text-xs font-black uppercase tracking-wider text-center transition-all flex items-center justify-center gap-2 {{ $colorview == 'dark' ? 'bg-brand-600 hover:bg-brand-500' : 'bg-red-500 hover:bg-red-600' }}">
+                                <i data-lucide="shopping-cart" class="w-4 h-4"></i>
+                                <span id="modal-cart-label">Agregar al carrito</span>
                             </button>
+                            @if ($whatsappCatalogo)
+                                <a id="modal-whatsapp-btn" href="#" target="_blank" rel="noopener"
+                                    class="flex-1 border px-5 py-3.5 rounded-xl text-xs font-bold uppercase tracking-wider text-center transition-all flex items-center justify-center gap-2 {{ $colorview == 'dark' ? 'border-emerald-500/40 text-emerald-400 hover:bg-emerald-500/10' : 'border-emerald-300 text-emerald-700 hover:bg-emerald-50' }}">
+                                    <i data-lucide="message-circle" class="w-4 h-4"></i> Consultar instalación
+                                </a>
+                            @endif
+                            <a id="modal-reserve-btn" href="{{ route('web.reservar') }}"
+                                class="flex-1 border px-5 py-3.5 rounded-xl text-xs font-bold uppercase tracking-wider text-center transition-all
+                                {{ $colorview == 'dark' ? 'bg-slate-900 hover:bg-white/5 border-white/10 text-gray-300' : 'bg-slate-100 hover:bg-slate-200 border-slate-300/60 text-slate-700' }}">
+                                Reservar cita
+                            </a>
                         </div>
                     </div>
 
@@ -260,7 +267,54 @@
         const filterBtns = document.querySelectorAll('[data-filter-category], [data-filter-class="all"]');
         const grid = document.getElementById("products-grid");
         const loadMoreBtn = document.getElementById("load-more-btn");
+        const searchInput = document.getElementById("catalog-search");
         let currentCatId = 'all';
+        let currentSearch = '';
+        let ultimaPeticion = 0;
+
+        const mensajeGrid = (texto) =>
+            `<div class="col-span-full text-center py-12 text-xs font-bold opacity-60">${texto}</div>`;
+
+        // Recarga el grid con la categoría y la búsqueda vigentes. Si el usuario
+        // sigue escribiendo, solo se pinta la respuesta de la última petición.
+        function cargarProductos() {
+            const idPeticion = ++ultimaPeticion;
+            const params = new URLSearchParams();
+            if (currentCatId !== 'all') params.set('cat_id', currentCatId);
+            if (currentSearch !== '') params.set('search', currentSearch);
+
+            grid.innerHTML = mensajeGrid('Cargando repuestos...');
+
+            fetch(`{{ route('web.catalogo') }}?${params.toString()}`, {
+                    headers: {
+                        "X-Requested-With": "XMLHttpRequest"
+                    }
+                })
+                .then(res => res.json())
+                .then(data => {
+                    if (idPeticion !== ultimaPeticion) return;
+
+                    // Reemplazar completamente el Grid (o avisar que no hay resultados)
+                    grid.innerHTML = data.html.trim() !== '' ? data.html :
+                        mensajeGrid('No encontramos repuestos con ese criterio.');
+
+                    if (typeof lucide !== 'undefined') lucide.createIcons();
+                    if (window.CatalogoCarrito) window.CatalogoCarrito.sync();
+
+                    // Ajustar el botón "Cargar más" a la nueva consulta de la DB
+                    if (data.has_more) {
+                        loadMoreBtn.setAttribute("data-next-page", data.next_page);
+                        loadMoreBtn.classList.remove("hidden");
+                    } else {
+                        loadMoreBtn.classList.add("hidden");
+                    }
+                })
+                .catch(err => {
+                    if (idPeticion !== ultimaPeticion) return;
+                    console.error("Error al cargar el catálogo:", err);
+                    grid.innerHTML = mensajeGrid('No pudimos cargar los repuestos. Intenta de nuevo.');
+                });
+        }
 
         filterBtns.forEach(btn => {
             btn.addEventListener('click', (e) => {
@@ -269,40 +323,24 @@
                 filterBtns.forEach(b => b.setAttribute('data-active', 'false'));
                 btn.setAttribute('data-active', 'true');
 
-                // Obtener ID de la categoría
                 currentCatId = btn.getAttribute('data-filter-category') || 'all';
-
-                // Realizar petición servidor enviando cat_id
-                const fetchUrl = `{{ route('web.catalogo') }}?cat_id=${currentCatId}`;
-
-                // Spinner temporal
-                grid.innerHTML =
-                    '<div class="col-span-full text-center py-12 text-xs font-bold opacity-60">Cargando repuestos...</div>';
-
-                fetch(fetchUrl, {
-                        headers: {
-                            "X-Requested-With": "XMLHttpRequest"
-                        }
-                    })
-                    .then(res => res.json())
-                    .then(data => {
-                        // Reemplazar completamente el Grid
-                        grid.innerHTML = data.html;
-
-                        // Re-inicializar iconos de Lucide
-                        if (typeof lucide !== 'undefined') lucide.createIcons();
-
-                        // Ajustar el botón "Cargar más" a la nueva consulta de la DB
-                        if (data.has_more) {
-                            loadMoreBtn.setAttribute("data-next-page", data.next_page);
-                            loadMoreBtn.classList.remove("hidden");
-                        } else {
-                            loadMoreBtn.classList.add("hidden");
-                        }
-                    })
-                    .catch(err => console.error("Error al filtrar por categoría:", err));
+                cargarProductos();
             });
         });
+
+        // Buscador: espera a que el usuario deje de escribir para consultar.
+        if (searchInput) {
+            let esperaBusqueda = null;
+            searchInput.addEventListener('input', () => {
+                clearTimeout(esperaBusqueda);
+                esperaBusqueda = setTimeout(() => {
+                    const texto = searchInput.value.trim();
+                    if (texto === currentSearch) return;
+                    currentSearch = texto;
+                    cargarProductos();
+                }, 350);
+            });
+        }
 
         // =========================================================================
         // 3. BOTÓN "CARGAR MÁS" (PAGINACIÓN AJAX INCREMENTAL)
@@ -326,6 +364,7 @@
                         grid.insertAdjacentHTML("beforeend", data.html);
 
                         if (typeof lucide !== 'undefined') lucide.createIcons();
+                        if (window.CatalogoCarrito) window.CatalogoCarrito.sync();
 
                         if (data.has_more) {
                             loadMoreBtn.setAttribute("data-next-page", data.next_page);
@@ -361,12 +400,40 @@
         const mPlaceholder = document.getElementById("modal-media-placeholder");
         const mSpecsContainer = document.getElementById("modal-specs");
         const mWhatsAppBtn = document.getElementById("modal-whatsapp-btn");
+        const WA_NUMERO = @json($whatsappCatalogo);
+        const WA_EMPRESA = @json((string) ($empresa->nombre ?? ''));
+        const mCartBtn = document.getElementById("modal-cart-btn");
+        const mCartLabel = document.getElementById("modal-cart-label");
+        let modalCard = null;
+
+        // El botón del modal pasa de "Agregar" a "En el carrito" según el estado real.
+        function actualizarBotonModal() {
+            if (!modalCard || !window.CatalogoCarrito) return;
+            const qty = window.CatalogoCarrito.cantidad(modalCard.dataset.id);
+            mCartLabel.textContent = qty > 0 ? `En el carrito (${qty}) · Ver carrito` : 'Agregar al carrito';
+        }
+
+        document.addEventListener("carrito:cambio", actualizarBotonModal);
+
+        if (mCartBtn) {
+            mCartBtn.addEventListener("click", () => {
+                if (!modalCard || !window.CatalogoCarrito) return;
+                if (window.CatalogoCarrito.cantidad(modalCard.dataset.id) > 0) {
+                    closeModal();
+                    window.CatalogoCarrito.abrir();
+                } else {
+                    window.CatalogoCarrito.agregarDesdeTarjeta(modalCard);
+                }
+            });
+        }
 
         // Escuchar en el contenedor 'grid' para atrapar clics en tarjetas creadas dinámicamente
         if (grid) {
             grid.addEventListener("click", (e) => {
                 const card = e.target.closest(".product-card");
                 if (!card) return;
+                // Los controles del carrito (agregar / + / −) no abren el detalle.
+                if (e.target.closest("[data-cart-slot]")) return;
 
                 const title = card.getAttribute("data-title") || "";
                 const brand = card.getAttribute("data-brand") || "";
@@ -417,8 +484,13 @@
                         `<span class="text-gray-500 italic text-xs col-span-2">Sin especificaciones disponibles</span>`;
                 }
 
-                mWhatsAppBtn.href =
-                    `https://wa.me/TUNUMERO?text=Hola%20KAEL,%20deseo%20consultar%20por%20la%20instalacion%20de:%20${encodeURIComponent(title)}`;
+                if (mWhatsAppBtn) {
+                    mWhatsAppBtn.href =
+                        `https://wa.me/${WA_NUMERO}?text=${encodeURIComponent((WA_EMPRESA.trim() ? 'Hola ' + WA_EMPRESA.trim() + ',' : 'Hola,') + ' deseo consultar por la instalación de: ' + title)}`;
+                }
+
+                modalCard = card;
+                actualizarBotonModal();
 
                 modal.classList.remove("hidden");
                 setTimeout(() => {
@@ -443,3 +515,6 @@
         if (overlay) overlay.addEventListener("click", closeModal);
     });
 </script>
+
+{{-- Carrito de consulta (boton flotante + panel lateral + envio por WhatsApp) --}}
+@include('tenant_tallermoto.landing.sections.partials.catalogo-carrito')

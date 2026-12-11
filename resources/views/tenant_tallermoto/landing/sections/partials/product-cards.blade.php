@@ -1,5 +1,8 @@
 @foreach ($dataProductos as $producto)
     <div data-prod-category="{{ $producto->CAT_Id }}"
+         data-id="{{ $producto->PRO_Id }}"
+         data-price-num="{{ (float) $producto->PRO_PrecioVenta }}"
+         data-agotado="{{ $producto->cantidad_total > 0 ? 'false' : 'true' }}"
          data-title="{{ $producto->PRO_Nombre }}"
          data-descripcion="{{ $producto->PRO_Descripcion ?? 'Sin descripción' }}"
          data-brand="{{ $producto->PRO_Marca ?? 'Sin marca' }}"
@@ -46,6 +49,23 @@
             <span class="text-[10px] {{ $colorview == 'dark' ? 'text-brand-500' : 'text-red-500' }} font-bold flex items-center gap-1 group-hover:underline">
                 Detalles <i data-lucide="eye" class="w-3 h-3"></i>
             </span>
+        </div>
+
+        {{-- Carrito: "Agregar" se convierte en selector de cantidad cuando el producto ya esta en el carrito (ver partials/catalogo-carrito). --}}
+        <div data-cart-slot class="mt-3">
+            <button type="button" data-cart-add
+                class="w-full flex items-center justify-center gap-2 py-2 rounded-xl text-[11px] font-black uppercase tracking-wider transition-all border {{ $colorview == 'dark' ? 'bg-brand-600/10 border-brand-500/30 text-brand-400 hover:bg-brand-600 hover:text-white' : 'bg-red-50 border-red-200 text-red-600 hover:bg-red-500 hover:text-white' }}">
+                <i data-lucide="shopping-cart" class="w-3.5 h-3.5"></i>
+                <span>{{ $producto->cantidad_total > 0 ? 'Agregar' : 'Consultar' }}</span>
+            </button>
+            <div data-cart-stepper
+                class="hidden items-center justify-between rounded-xl border px-1 py-1 {{ $colorview == 'dark' ? 'bg-slate-900/60 border-brand-500/30 text-gray-200' : 'bg-white border-red-200 text-slate-800' }}">
+                <button type="button" data-cart-dec aria-label="Quitar una unidad"
+                    class="w-8 h-8 rounded-lg flex items-center justify-center text-base font-black transition-all {{ $colorview == 'dark' ? 'hover:bg-white/10' : 'hover:bg-red-50' }}">&minus;</button>
+                <span class="text-xs font-black font-mono"><span data-cart-qty>1</span> en el carrito</span>
+                <button type="button" data-cart-inc aria-label="Agregar una unidad más"
+                    class="w-8 h-8 rounded-lg flex items-center justify-center text-base font-black transition-all {{ $colorview == 'dark' ? 'hover:bg-white/10' : 'hover:bg-red-50' }}">+</button>
+            </div>
         </div>
     </div>
 @endforeach

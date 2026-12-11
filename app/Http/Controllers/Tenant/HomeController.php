@@ -901,6 +901,34 @@ class HomeController extends Controller
             });
     }
 
+    /**
+     * Numero de WhatsApp del taller en formato internacional sin "+" (el que
+     * pide wa.me), o null si no hay ninguno configurado. Prioriza el de la
+     * empresa y cae al celular de la primera sede que tenga uno. Un numero de
+     * 9 digitos se toma como peruano (prefijo 51).
+     */
+    private function whatsappCatalogo($empresa): ?string
+    {
+        $candidatos = [
+            $empresa->whatsapp ?? null,
+            DB::table('almacen')->whereNotNull('ALM_Celular')->where('ALM_Celular', '!=', '')->value('ALM_Celular'),
+        ];
+
+        foreach ($candidatos as $numero) {
+            $digitos = preg_replace('/\D/', '', (string) $numero);
+
+            if (strlen($digitos) === 9) {
+                return '51' . $digitos;
+            }
+
+            if (strlen($digitos) >= 10 && strlen($digitos) <= 15) {
+                return $digitos;
+            }
+        }
+
+        return null;
+    }
+
     public function catalogo(Request $request)
     {
         if (tenant() !== null) {
@@ -996,8 +1024,11 @@ class HomeController extends Controller
                 })
                 ->get();
 
+            // WhatsApp al que el cliente envia su carrito de consulta.
+            $whatsappCatalogo = $this->whatsappCatalogo($empresa);
+
             // Solo llegan aquí planes con módulo "productos" habilitado (Plus/Empresarial).
-            return view('tenant_' . $tiponegocio . '.landing.page.catalogo', compact('tenantid', 'tiponegocio', 'empresa', 'plan', 'tiponegocio', 'colorview', 'dataProductos', 'dataCategoria', 'dataClase'));
+            return view('tenant_' . $tiponegocio . '.landing.page.catalogo', compact('tenantid', 'tiponegocio', 'empresa', 'plan', 'tiponegocio', 'colorview', 'dataProductos', 'dataCategoria', 'dataClase', 'whatsappCatalogo'));
         } else {
             $tenantid = null;
             return view('welcome', compact('tenantid'));
