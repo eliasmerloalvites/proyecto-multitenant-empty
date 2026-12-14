@@ -665,6 +665,7 @@
                                             onclick='event.stopPropagation(); previsualizarImagenBahia(${JSON.stringify(imagenProducto(p))}, ${JSON.stringify(p.PRO_Nombre)})'>
                                         <div style="min-width:0;">
                                             <div class="font-weight-bold text-truncate" style="max-width:280px;">${p.PRO_Nombre}</div>
+                                            ${p.PRO_CodigoInterno ? `<small class="d-block text-muted">Cód. interno: <strong>${$('<div>').text(p.PRO_CodigoInterno).html()}</strong></small>` : ''}
                                             <small class="text-muted">S/ ${p.PRO_PrecioBaseVenta} · Stock ${p.PRO_Cantidad}</small>
                                         </div>
                                     </div>
