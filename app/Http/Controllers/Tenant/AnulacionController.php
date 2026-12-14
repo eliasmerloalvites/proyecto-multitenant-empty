@@ -76,7 +76,10 @@ class AnulacionController extends Controller
         $resultado = $this->service->solicitarBaja(
             (int) $ventaId,
             $motivo,
-            $request->boolean('devolver_stock'),
+            // Por defecto el stock vuelve: una boleta/factura anulada no se puede
+            // reutilizar, asi que dejar los productos descontados solo descuadra
+            // el inventario (igual que en anularNota y descartarRechazado).
+            $request->boolean('devolver_stock', true),
             $request->boolean('reintentar')
         );
 

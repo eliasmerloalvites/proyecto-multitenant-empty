@@ -173,7 +173,7 @@
                         (ofrecerStock
                             ? '<div style="text-align:left;margin-top:.5rem">' +
                               '<label style="font-weight:normal">' +
-                              '<input type="checkbox" id="swalDevolverStockReintentar"> Devolver estos productos al stock del almacén' +
+                              '<input type="checkbox" id="swalDevolverStockReintentar"' + (estado === 'PENDIENTE' ? '' : ' checked') + '> Devolver estos productos al stock del almacén' +
                               '</label></div>'
                             : ''),
                     showCancelButton: true,

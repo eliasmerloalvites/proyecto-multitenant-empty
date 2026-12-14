@@ -173,6 +173,13 @@ class AnulacionService
             // Baja aceptada: si el comprobante cobraba una bahia, esa cuenta
             // vuelve a quedar abierta para cobrarla de nuevo.
             if ($aceptado) {
+                // Una venta anulada deja de contar como ingreso: la caja, los
+                // reportes y el inicio suman solo VEN_Status = 1 (asi ya lo
+                // hacen las notas de venta anuladas y los rechazados
+                // descartados). Antes la boleta/factura anulada seguia
+                // sumando en el turno de caja aunque aparecia como ANULADA.
+                DB::table('venta')->where('VEN_Id', $ventaId)->update(['VEN_Status' => 0]);
+
                 \App\Models\TenantTallerMotos\BahiaCuenta::reabrirPorVentaAnulada($ventaId);
             }
 

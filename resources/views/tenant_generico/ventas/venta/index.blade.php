@@ -626,7 +626,7 @@
                         (ofrecerStock
                             ? '<div style="text-align:left;margin-top:.5rem">' +
                               '<label style="font-weight:normal">' +
-                              '<input type="checkbox" id="swalDevolverStock"> Devolver estos productos al stock del almacen' +
+                              '<input type="checkbox" id="swalDevolverStock" checked> Devolver estos productos al stock del almacen' +
                               '</label></div>'
                             : ''),
                     showCancelButton: true,
