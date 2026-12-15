@@ -299,7 +299,18 @@ class OrdenesMotoService
      */
     public function puedeDescargarPdf(array $orden, CuentaMovil $cuenta): bool
     {
-        return NormalizadorCelular::normalizar($orden['registro']->celular) === $cuenta->CMV_Celular;
+        // El taller decide si ofrece el PDF (por defecto no): sin habilitarlo,
+        // la app solo muestra la informacion general del mantenimiento.
+        return $this->pdfHabilitado()
+            && NormalizadorCelular::normalizar($orden['registro']->celular) === $cuenta->CMV_Celular;
+    }
+
+    /** Opcion del taller (Panel "App movil"): sus clientes pueden descargar el PDF de la orden. */
+    public function pdfHabilitado(): bool
+    {
+        $empresa = EmpresaFacturacion::where('tenant_id', tenant('id'))->first();
+
+        return (bool) ($empresa?->app_movil_permitir_pdf ?? false);
     }
 
     /** Genera el PDF de la orden de servicio con el mismo documento que usa el taller. */
