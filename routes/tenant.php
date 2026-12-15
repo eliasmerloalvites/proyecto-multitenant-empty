@@ -102,6 +102,9 @@ Route::middleware([
     Route::get('/historial', [HomeController::class, 'historial'])->middleware('throttle:30,10')->name('web.historial');
     Route::get('/catalogo', [HomeController::class, 'catalogo'])->name('web.catalogo');
     Route::get('/nosotros', [HomeController::class, 'nosotros'])->name('web.nosotros');
+    // App movil: descarga del APK y paso a paso (modulo app_movil; ver HomeController::appMovil).
+    Route::get('/app', [HomeController::class, 'appMovil'])->name('web.app');
+    Route::get('/app/descargar', [HomeController::class, 'descargarApk'])->middleware('throttle:20,1')->name('web.app.apk');
     Route::get('/contacto', [HomeController::class, 'contacto'])->name('web.contacto');
     Route::get('/tenant/login', [UserController::class, 'showlogin'])->name('tenant.login');
     Route::post('/tenant/login', [UserController::class, 'login'])->middleware('throttle:10,5')->name('tenant.login.post');

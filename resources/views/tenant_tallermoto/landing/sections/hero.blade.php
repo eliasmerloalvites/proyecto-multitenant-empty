@@ -100,6 +100,17 @@
                     ])>
                         <i data-lucide="search" class="w-4 h-4"></i> Consultar Historial
                     </a>
+
+                    {{-- La barra de menu no aparece en el celular: aqui esta el acceso a la app. --}}
+                    @if (tenant_has_module('app_movil'))
+                        <a href="/app" @class([
+                            'neon-border px-8 py-3.5 rounded-xl text-xs font-bold flex items-center gap-2 transition backdrop-blur-sm',
+                            'bg-slate-950/40 text-gray-300 hover:text-white' => $colorview == 'dark',
+                            'bg-white text-gray-700 hover:text-brand-500 border border-gray-200' => $colorview !== 'dark',
+                        ])>
+                            <i data-lucide="smartphone" class="w-4 h-4"></i> Descargar la App
+                        </a>
+                    @endif
                 </div>
 
                 <div class="grid grid-cols-3 gap-6 pt-6 max-w-sm border-t border-white/5">

@@ -12,7 +12,7 @@
             </a>
         </div>
 
-        <nav class="hidden md:flex items-center gap-8 text-xs font-semibold uppercase tracking-widest">
+        <nav class="hidden md:flex items-center gap-5 lg:gap-8 text-xs font-semibold uppercase tracking-widest whitespace-nowrap">
             @php
 
                 if (tenant_has_module('productos')){
@@ -34,6 +34,10 @@
                             'Nosotros' => ['route' => 'web.nosotros', 'url' => '/nosotros'],
                             'Contacto' => ['route' => 'web.contacto', 'url' => '/contacto'],
                         ];
+                }
+
+                if (tenant_has_module('app_movil')) {
+                    $links['App móvil'] = ['route' => 'web.app', 'url' => '/app'];
                 }
 
             @endphp
