@@ -85,6 +85,14 @@
                         <input type="checkbox" class="custom-control-input" id="cfg_precios" @checked($mostrarPrecios)>
                         <label class="custom-control-label" for="cfg_precios">Mostrar el precio de los repuestos en el detalle de la orden</label>
                     </div>
+                    <div class="custom-control custom-switch mt-2">
+                        <input type="checkbox" class="custom-control-input" id="cfg_pdf" @checked($permitirPdf)>
+                        <label class="custom-control-label" for="cfg_pdf">Permitir que el cliente descargue el PDF de su orden</label>
+                    </div>
+                    <small class="form-text text-muted">
+                        Si lo dejas apagado, el cliente solo ve en la app la información general de su mantenimiento
+                        (estado, trabajo realizado, repuestos y fotos), sin el documento PDF.
+                    </small>
                 </div>
             </div>
         @endcan
@@ -222,6 +230,13 @@
             $('#cfg_precios').on('change', function() {
                 var caja = $(this);
                 $.post("{{ route('tenant.appmovil.configuracion') }}", { mostrar_precios: caja.is(':checked') ? 1 : 0 }, function(data) {
+                    Swal.fire({ icon: 'success', text: data.success, timer: 1200, showConfirmButton: false });
+                }).fail(function(xhr) { caja.prop('checked', !caja.is(':checked')); mostrarError(xhr); });
+            });
+
+            $('#cfg_pdf').on('change', function() {
+                var caja = $(this);
+                $.post("{{ route('tenant.appmovil.configuracion') }}", { permitir_pdf: caja.is(':checked') ? 1 : 0 }, function(data) {
                     Swal.fire({ icon: 'success', text: data.success, timer: 1200, showConfirmButton: false });
                 }).fail(function(xhr) { caja.prop('checked', !caja.is(':checked')); mostrarError(xhr); });
             });

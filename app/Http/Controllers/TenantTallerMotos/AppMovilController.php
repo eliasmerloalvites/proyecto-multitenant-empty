@@ -73,14 +73,19 @@ class AppMovilController extends Controller
             return (object) ['id' => $i->INV_Id, 'placa' => $i->moto->MOT_Placa, 'estado' => $estado, 'vence' => $i->INV_ExpiraEn, 'creada' => $i->created_at];
         });
 
-        $mostrarPrecios = app(\App\Services\AppMovil\OrdenesMotoService::class)->mostrarPrecios();
+        $ordenes = app(\App\Services\AppMovil\OrdenesMotoService::class);
+        $mostrarPrecios = $ordenes->mostrarPrecios();
+        $permitirPdf = $ordenes->pdfHabilitado();
 
-        return view('tenant_tallermoto.appmovil.index', compact('pendientes', 'activos', 'invitaciones', 'mostrarPrecios'));
+        return view('tenant_tallermoto.appmovil.index', compact('pendientes', 'activos', 'invitaciones', 'mostrarPrecios', 'permitirPdf'));
     }
 
     public function configuracion(Request $request)
     {
-        $request->validate(['mostrar_precios' => 'required|boolean']);
+        $request->validate([
+            'mostrar_precios' => 'sometimes|boolean',
+            'permitir_pdf' => 'sometimes|boolean',
+        ]);
 
         $empresa = \App\Models\Tenant\EmpresaFacturacion::where('tenant_id', tenant('id'))->first();
 
@@ -88,7 +93,18 @@ class AppMovilController extends Controller
             return response()->json(['error' => 'Primero completa los datos de la empresa.'], 422);
         }
 
-        $empresa->update(['app_movil_mostrar_precios' => $request->boolean('mostrar_precios')]);
+        // Cada interruptor se guarda por separado: solo se toca el que llega.
+        $cambios = [];
+        if ($request->has('mostrar_precios')) {
+            $cambios['app_movil_mostrar_precios'] = $request->boolean('mostrar_precios');
+        }
+        if ($request->has('permitir_pdf')) {
+            $cambios['app_movil_permitir_pdf'] = $request->boolean('permitir_pdf');
+        }
+
+        if ($cambios) {
+            $empresa->update($cambios);
+        }
 
         return response()->json(['success' => 'Configuración guardada.']);
     }

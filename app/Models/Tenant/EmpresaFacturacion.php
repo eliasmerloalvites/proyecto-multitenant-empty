@@ -92,6 +92,7 @@ class EmpresaFacturacion extends Model
 
         // App movil
         'app_movil_mostrar_precios',
+        'app_movil_permitir_pdf',
 
         // Firma automatica del representante en los mantenimientos
         'firma_representante_auto',
@@ -128,6 +129,7 @@ class EmpresaFacturacion extends Model
 
         // App movil: ver el precio de los repuestos en el detalle de la orden.
         'app_movil_mostrar_precios' => 'boolean',
+        'app_movil_permitir_pdf' => 'boolean',
 
         'firma_representante_auto' => 'boolean',
     ];
