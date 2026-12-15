@@ -44,6 +44,17 @@ return [
         'celulares_prueba' => array_values(array_filter(array_map('trim', explode(',', (string) env('APP_MOVIL_OTP_CELULARES_PRUEBA', ''))))),
     ],
 
+    // APK de Android que se ofrece en la seccion "App movil" de la web de cada
+    // taller (/app). Es el mismo archivo para todos los talleres. Se sirve de
+    // una de dos formas: 'url' (enlace externo, ej. un release) o 'ruta' (el
+    // archivo en el servidor, que NO va en git: se sube a mano). Con 'url'
+    // vacia y sin archivo, la pagina muestra "pronto disponible".
+    'apk' => [
+        'url' => env('APP_MOVIL_APK_URL'),
+        'ruta' => env('APP_MOVIL_APK_RUTA', storage_path('app/apk/kaeltech-moto.apk')),
+        'version' => env('APP_MOVIL_APK_VERSION', '1.0.0'),
+    ],
+
     'sesion' => [
         'nombre_token' => 'app-movil',
         'dias_vigencia' => 30,

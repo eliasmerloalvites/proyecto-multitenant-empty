@@ -1035,6 +1035,68 @@ class HomeController extends Controller
         }
     }
 
+    /**
+     * Seccion "App movil" de la web del taller: descarga del APK de Android,
+     * paso a paso para instalarla y registrarse. Solo para talleres con el
+     * modulo app_movil contratado.
+     */
+    public function appMovil()
+    {
+        abort_unless(tenant() !== null && tenant('tipo_negocio') === 'tallermoto' && tenant_has_module('app_movil'), 404);
+
+        $tenantid = tenant('id');
+        $tiponegocio = tenant('tipo_negocio');
+        $plan = tenant('plan');
+        $empresa = EmpresaFacturacion::where('tenant_id', tenant('id'))->first();
+        $colorview = $empresa->tipo_tema ?? 'dark';
+
+        $apk = $this->infoApk();
+        $codigoApp = tenant('codigo_app');
+        $qrTaller = null;
+
+        if ($codigoApp) {
+            // Mismo enlace que el QR del admin: la app lo lee y se conecta a este taller.
+            $dominioCentral = ((array) config('tenancy.central_domains'))[0] ?? request()->getHost();
+            $enlace = config('app_movil.esquema') . '://' . $dominioCentral . '/t/' . $codigoApp;
+            $qrTaller = \SimpleSoftwareIO\QrCode\Facades\QrCode::format('svg')->size(180)->margin(1)->generate($enlace);
+        }
+
+        return view('tenant_tallermoto.landing.page.app', compact('tenantid', 'empresa', 'plan', 'tiponegocio', 'colorview', 'apk', 'codigoApp', 'qrTaller'));
+    }
+
+    /** Descarga del APK: enlace externo si esta configurado, o el archivo del servidor. */
+    public function descargarApk()
+    {
+        abort_unless(tenant() !== null && tenant('tipo_negocio') === 'tallermoto' && tenant_has_module('app_movil'), 404);
+
+        $apk = $this->infoApk();
+        abort_unless($apk['disponible'], 404);
+
+        if ($apk['url']) {
+            return redirect()->away($apk['url']);
+        }
+
+        return response()->download($apk['ruta'], 'KaelTech-Moto.apk', [
+            'Content-Type' => 'application/vnd.android.package-archive',
+        ]);
+    }
+
+    /**  array{disponible: bool, url: ?string, ruta: ?string, version: string, tamano: ?string} */
+    private function infoApk(): array
+    {
+        $url = trim((string) config('app_movil.apk.url'));
+        $ruta = (string) config('app_movil.apk.ruta');
+        $hayArchivo = $url === '' && $ruta !== '' && is_file($ruta);
+
+        return [
+            'disponible' => $url !== '' || $hayArchivo,
+            'url' => $url !== '' ? $url : null,
+            'ruta' => $hayArchivo ? $ruta : null,
+            'version' => (string) config('app_movil.apk.version'),
+            'tamano' => $hayArchivo ? number_format(filesize($ruta) / 1048576, 0) . ' MB' : null,
+        ];
+    }
+
     public function nosotros()
     {
         if (tenant() !== null) {

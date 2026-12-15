@@ -238,6 +238,11 @@
                         class="{{ $colorview == 'dark' ? 'hover:text-white' : 'hover:text-gray-900' }} transition">Catálogo
                         de Repuestos</a></li>
                 @endif
+                @if(tenant_has_module('app_movil'))
+                <li><a href="/app"
+                        class="{{ $colorview == 'dark' ? 'hover:text-white' : 'hover:text-gray-900' }} transition">App
+                        móvil</a></li>
+                @endif
             </ul>
         </div>
 
